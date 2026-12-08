@@ -2,8 +2,10 @@ package com.it342g02.twobyte.learnlink.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,46 +14,79 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.it342g02.twobyte.learnlink.entity.TopicEntity;
+import com.it342g02.twobyte.learnlink.dto.AuthResponse;
+import com.it342g02.twobyte.learnlink.dto.TopicRequest;
+import com.it342g02.twobyte.learnlink.dto.TopicResponse;
 import com.it342g02.twobyte.learnlink.service.TopicService;
 
 @RestController
 @RequestMapping("/topic/api")
-// CrossOrigin is needed when the React frontend (Vite = 5173) calls this backend
-@CrossOrigin(origins = { "http://localhost:5173", "http://localhost:3000" })
 public class TopicController {
 
-    @Autowired
-    TopicService tserv;
+    private final TopicService topicService;
+
+    public TopicController(TopicService topicService) {
+        this.topicService = topicService;
+    }
 
     @GetMapping("/printAuthor")
     public String printAuthor() {
         return "Karl Andrei B. Abriz";
     }
 
-    // C - Create
     @PostMapping("/postNewTopic")
-    public TopicEntity postTopic(@RequestBody TopicEntity topic) {
-        return tserv.postTopic(topic);
+    @ResponseStatus(HttpStatus.CREATED)
+    public TopicResponse postTopic(
+            @Valid @RequestBody TopicRequest topic,
+            Authentication authentication) {
+        AuthResponse teacher = requireTeacher(authentication);
+        return topicService.postTopic(topic, teacher.userId());
     }
 
-    // R - Read
     @GetMapping("/getAllTopics")
-    public List<TopicEntity> getAllTopics() {
-        return tserv.getAllTopics();
+    public List<TopicResponse> getAllTopics(Authentication authentication) {
+        AuthResponse user = requireAuthenticatedUser(authentication);
+        return topicService.getAllTopics(user.userId());
     }
 
-    // U - Update
     @PutMapping("/putTopic")
-    public TopicEntity putTopic(@RequestParam int id, @RequestBody TopicEntity newDetails) {
-        return tserv.putTopic(id, newDetails);
+    public TopicResponse putTopic(
+            @RequestParam int id,
+            @Valid @RequestBody TopicRequest newDetails,
+            Authentication authentication) {
+        AuthResponse teacher = requireTeacher(authentication);
+        return topicService.putTopic(id, newDetails, teacher.userId());
     }
 
-    // D - Delete
     @DeleteMapping("/deleteTopic/{id}")
-    public String deleteTopic(@PathVariable int id) {
-        return tserv.deleteTopic(id);
+    public String deleteTopic(@PathVariable int id, Authentication authentication) {
+        AuthResponse teacher = requireTeacher(authentication);
+        return topicService.deleteTopic(id, teacher.userId());
+    }
+
+    private AuthResponse requireTeacher(Authentication authentication) {
+        AuthResponse user = requireAuthenticatedUser(authentication);
+        if (!"Teacher".equals(user.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only teachers can manage lessons.");
+        }
+        return user;
+    }
+
+    private AuthResponse requireAuthenticatedUser(Authentication authentication) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof AuthResponse user)
+                || user.userId() == null
+                || user.userId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated.");
+        }
+        if (!"Teacher".equals(user.role()) && !"Student".equals(user.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unsupported account role.");
+        }
+        return user;
     }
 }
