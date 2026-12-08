@@ -14,7 +14,7 @@
     <name>learnlink</name>
     <description>LearnLink - Grade 6 English learning platform (backend)</description>
     <properties>
-        <java.version>22</java.version>
+        <java.version>17</java.version>
     </properties>
     <dependencies>
         <dependency>
