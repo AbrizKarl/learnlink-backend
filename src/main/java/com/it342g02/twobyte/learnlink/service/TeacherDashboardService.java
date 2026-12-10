@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.it342g02.twobyte.learnlink.dto.AvailableStudentResponse;
 import com.it342g02.twobyte.learnlink.dto.ClassStudentResponse;
 import com.it342g02.twobyte.learnlink.dto.ClassSubjectResponse;
 import com.it342g02.twobyte.learnlink.dto.QuizPerformanceResponse;
@@ -84,6 +85,17 @@ public class TeacherDashboardService {
         return classSubjectRepository.findAllByClassSection_ClassId(classSection.getClassId()).stream()
                 .map(ClassSubjectEntity::getSubject)
                 .map(subject -> new ClassSubjectResponse(subject.getSubjectId(), subject.getName()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AvailableStudentResponse> getAvailableStudents(Long teacherId) {
+        requireTeacher(teacherId);
+        return userRepository.findUnenrolledStudentsByRole("Student").stream()
+                .map(student -> new AvailableStudentResponse(
+                        student.getUserId(),
+                        student.getFullName(),
+                        student.getEmail()))
                 .toList();
     }
 

@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import com.it342g02.twobyte.learnlink.dto.AvailableStudentResponse;
 
 import com.it342g02.twobyte.learnlink.dto.AuthResponse;
 import com.it342g02.twobyte.learnlink.dto.ClassStudentResponse;
@@ -33,7 +34,12 @@ public class TeacherDashboardController {
         AuthResponse teacher = requireTeacher(authentication);
         return teacherDashboardService.getClassStudents(classId, teacher.userId());
     }
-
+@GetMapping("/available-students")
+public List<AvailableStudentResponse> getAvailableStudents(
+        Authentication authentication) {
+    AuthResponse teacher = requireTeacher(authentication);
+    return teacherDashboardService.getAvailableStudents(teacher.userId());
+}
     @GetMapping("/{classId}/subjects")
     public List<ClassSubjectResponse> getClassSubjects(
             @PathVariable Long classId,
