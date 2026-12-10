@@ -30,36 +30,45 @@ public class SecurityConfig {
         return new HttpSessionSecurityContextRepository();
     }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            SecurityContextRepository securityContextRepository) throws Exception {
+    
+@Bean
+public SecurityFilterChain securityFilterChain(
+        HttpSecurity http,
+        SecurityContextRepository securityContextRepository) throws Exception {
 
-        http
-                .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf
-                        .csrfTokenRepository(
-                                CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(
-                                new CsrfTokenRequestAttributeHandler()))
-                .securityContext(securityContext -> securityContext
-                        .securityContextRepository(securityContextRepository))
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/auth/api/login",
-                                "/auth/api/register"
-                        ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/csrf").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/auth/api/me").permitAll()
-                        .anyRequest().authenticated())
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .formLogin(AbstractHttpConfigurer::disable);
+    CookieCsrfTokenRepository csrfTokenRepository =
+            CookieCsrfTokenRepository.withHttpOnlyFalse();
 
-        return http.build();
-    }
+    csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+            .sameSite("None")
+            .secure(true)
+            .path("/"));
+
+    http
+            .cors(Customizer.withDefaults())
+            .csrf(csrf -> csrf
+                    .csrfTokenRepository(csrfTokenRepository)
+                    .csrfTokenRequestHandler(
+                            new CsrfTokenRequestAttributeHandler()))
+            .securityContext(securityContext -> securityContext
+                    .securityContextRepository(securityContextRepository))
+            .sessionManagement(session -> session
+                    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+            .authorizeHttpRequests(authorize -> authorize
+                    .requestMatchers(
+                            HttpMethod.POST,
+                            "/auth/api/login",
+                            "/auth/api/register"
+                    ).permitAll()
+                    .requestMatchers(HttpMethod.GET, "/csrf").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/auth/api/me").permitAll()
+                    .anyRequest().authenticated())
+            .httpBasic(AbstractHttpConfigurer::disable)
+            .formLogin(AbstractHttpConfigurer::disable);
+
+    return http.build();
+}
+
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
