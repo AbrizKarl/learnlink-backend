@@ -11,4 +11,8 @@ import com.it342g02.twobyte.learnlink.entity.ClassSectionEntity;
 public interface ClassSectionRepository extends JpaRepository<ClassSectionEntity, Long> {
 
     List<ClassSectionEntity> findAllByTeacher_UserId(Long userId);
+
+    boolean existsByGradeLevelAndSectionNameIgnoreCase(
+            int gradeLevel,
+            String sectionName);
 }

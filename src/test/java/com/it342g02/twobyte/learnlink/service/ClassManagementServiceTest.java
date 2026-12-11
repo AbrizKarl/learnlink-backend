@@ -76,6 +76,37 @@ class ClassManagementServiceTest {
     }
 
     @Test
+    void createClassRejectsDuplicateGradeSixSectionAcrossTeachers() {
+        UserEntity teacher = user(22L, "Teacher");
+        when(userRepository.findById(22L)).thenReturn(Optional.of(teacher));
+        when(classSectionRepository.existsByGradeLevelAndSectionNameIgnoreCase(6, "A"))
+                .thenReturn(true);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.createClass(new CreateClassRequest(6, " A "), 22L));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(classSectionRepository, never()).save(any(ClassSectionEntity.class));
+    }
+
+    @Test
+    void createClassAllowsSameSectionNameForAnotherGrade() {
+        UserEntity teacher = user(23L, "Teacher");
+        when(userRepository.findById(23L)).thenReturn(Optional.of(teacher));
+        when(classSectionRepository.save(any(ClassSectionEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ClassResponse response = service.createClass(new CreateClassRequest(7, "A"), 23L);
+
+        assertEquals(7, response.gradeLevel());
+        assertEquals("A", response.sectionName());
+        verify(classSectionRepository, never())
+                .existsByGradeLevelAndSectionNameIgnoreCase(6, "A");
+        verify(classSectionRepository).save(any(ClassSectionEntity.class));
+    }
+
+    @Test
     void getTeacherClassesReturnsOnlyClassesForAuthenticatedTeacher() {
         UserEntity teacher = user(31L, "Teacher");
         ClassSectionEntity classSection = mock(ClassSectionEntity.class);

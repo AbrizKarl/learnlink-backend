@@ -56,10 +56,19 @@ public class ClassManagementService {
         UserEntity teacher = requireUserWithRole(teacherId, TEACHER_ROLE);
         validateCreateClassRequest(request);
 
+        String sectionName = request.sectionName().trim();
+
+        if (request.gradeLevel() == 6
+                && classSectionRepository.existsByGradeLevelAndSectionNameIgnoreCase(6, sectionName)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Grade 6 section " + sectionName + " already exists. Please choose another section name.");
+        }
+
         ClassSectionEntity classSection = new ClassSectionEntity(
                 teacher,
                 request.gradeLevel(),
-                request.sectionName().trim());
+                sectionName);
         return toClassResponse(classSectionRepository.save(classSection));
     }
 
